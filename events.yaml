@@ -1,0 +1,15 @@
+# High-impact event days (YYYY-MM-DD). On these days the QQQ strategy skips its first check
+# (setting: strategies.qqq_momentum.skip_first_check_on_event_days).
+# VERIFY these against official sources and extend them every year:
+#   FOMC: https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm
+#   CPI:  https://www.bls.gov/schedule/news_release/cpi.htm
+fomc:   # decision days (2nd day of each meeting)
+  - 2026-01-28
+  - 2026-03-18
+  - 2026-04-29
+  - 2026-06-17
+  - 2026-07-29
+  - 2026-09-16
+  - 2026-10-28
+  - 2026-12-09
+cpi: []   # fill in from the BLS schedule

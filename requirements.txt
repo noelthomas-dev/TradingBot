@@ -1,0 +1,11 @@
+alpaca-py>=0.45
+anthropic>=2.0
+apscheduler>=3.10,<4
+pandas>=2.2
+numpy>=1.26
+pyyaml>=6
+python-dotenv>=1.0
+requests>=2.31
+yfinance>=0.2.50
+pydantic>=2.6
+pytest>=8

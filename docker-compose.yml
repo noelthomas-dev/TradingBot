@@ -1,0 +1,27 @@
+services:
+  bot:
+    build: .
+    container_name: tradingbot
+    restart: always
+    env_file: .env
+    command: ["python", "-m", "bot", "run"]
+    volumes:
+      - ./data:/app/data            # SQLite (state, journal, fills)
+      - ./logs:/app/logs
+      - ./config.yaml:/app/config.yaml:ro
+      - ./events.yaml:/app/events.yaml:ro
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+  watchdog:                         # separate process: alerts if the bot's heartbeat stops
+    build: .
+    container_name: tradingbot-watchdog
+    restart: always
+    env_file: .env
+    command: ["python", "-m", "bot", "watchdog"]
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./config.yaml:/app/config.yaml:ro
+    depends_on: [bot]

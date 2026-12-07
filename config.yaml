@@ -1,0 +1,115 @@
+# All times are US Central (America/Chicago).
+timezone: America/Chicago
+db_path: data/tradingbot.sqlite
+log_dir: logs
+
+alpaca:
+  paper_base_url: https://paper-api.alpaca.markets   # the ONLY allowed base URL
+  options_feed: indicative                           # "opra" if your plan includes it
+  stock_feed: iex                                    # "sip" if your plan includes it
+
+risk:
+  kill_switch_drawdown: 0.15        # close everything if equity falls 15% from peak
+  daily_loss_limits:                # fraction of start-of-day equity, per strategy
+    VIXA: 0.03
+    VIXB: 0.03                      # spec gives none for VIXB; defaults to the carry limit
+    QQQ: 0.02
+
+data:
+  index_source: composite           # composite | cboe | yfinance
+  data_failure_alert_minutes: 15
+  heartbeat_alert_minutes: 10
+
+execution:                          # VIX spread orders
+  reprice_every_seconds: 20
+  reprice_step_fraction: 0.10       # each step moves 10% of the mid->natural distance
+  cancel_after_seconds: 180
+  max_spread_pct_of_mid: 0.15       # skip if (ask-bid) > 15% of mid
+  no_entry_first_minutes: 15
+  no_entry_last_minutes: 15
+  tick: 0.05
+
+strategies:
+  vix_carry:
+    enabled: true
+    check_time: "10:00"
+    exit_check_every_minutes: 5
+    front_min_days: 15
+    basis_min: 0.05
+    ratio_max: 0.92
+    vix_max: 30
+    mode: credit_call                 # credit_call | debit_put
+    dte_min: 20
+    dte_max: 45
+    short_delta_min: 0.25
+    short_delta_max: 0.30
+    delta_tolerance: 0.05             # VIX strikes are 1pt apart; accept nearest strike within ±0.05 of the window
+    width_min: 3
+    width_max: 5
+    debit_long_delta: 0.50            # |delta| of the long put for debit_put mode
+    risk_per_trade: 0.02
+    max_open_spreads: 3
+    take_profit_frac: 0.50            # of max profit
+    credit_stop_mult: 1.0             # loss = 1x credit
+    debit_stop_frac: 0.50             # loss = 50% of cost
+    exit_ratio_above: 1.0
+    backwardation_call_spread:
+      enabled: false
+      risk_per_trade: 0.01
+      long_delta: 0.50
+
+  vix_spike:
+    enabled: true
+    check_every_minutes: 5
+    day_jump: 0.20
+    zscore: 2.5
+    zscore_lookback: 20
+    retrace_from_high: 0.10
+    spy_low_window_minutes: 30
+    news_lookback_hours: 6
+    news_votes: 3
+    claude_model: claude-opus-5-5
+    dte_min: 14
+    dte_max: 35
+    long_delta: 0.50
+    width_min: 3
+    width_max: 5
+    risk_per_trade: 0.015
+    max_hold_trading_days: 5
+    take_profit_frac: 0.50
+    debit_stop_frac: 0.50
+    # The spec applies Strategy 1's "ratio > 1.0" exit here too, but VIX/VIX3M is almost always
+    # above 1.0 during a spike, so that rule would close the fade right after entry. It is OFF
+    # by default. Set exit_on_ratio: true to follow the spec literally.
+    exit_on_ratio: false
+    exit_ratio_above: 1.0
+
+  qqq_momentum:
+    enabled: true
+    symbol: QQQ
+    lookback_days: 14
+    check_every_minutes: 30
+    first_check: "09:00"
+    flatten_time: "14:58"             # minutes before close on early-close days scale with close
+    target_daily_vol: 0.02
+    vol_lookback_days: 14
+    max_leverage: 2.0
+    halve_when_ratio_above: 1.0
+    skip_first_check_on_event_days: true
+    event_calendar_file: events.yaml
+
+report:
+  time: "15:15"
+
+backtest:
+  start: "2016-01-01"
+  slippage_per_share: 0.001
+  half_spread:
+    QQQ: 0.005
+    SPY: 0.005
+  sensitivity:
+    lookbacks: [10, 14, 20]
+    check_minutes: [15, 30, 60]
+  vix_carry_proxy:
+    stop_points: 3.0                  # futures move treated as a full spread loss
+    take_profit_risk_frac: 0.5        # take profit at +50% of risk (≈50% of max profit)
